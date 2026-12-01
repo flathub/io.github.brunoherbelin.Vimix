@@ -7,7 +7,8 @@
     "rename-desktop-file": "vimix.desktop",
     "rename-icon": "vimix",
     "finish-args": [
-        "--socket=x11",
+        "--socket=wayland",
+        "--socket=fallback-x11",
         "--socket=pulseaudio",
         "--system-talk-name=org.freedesktop.Avahi",
         "--share=ipc",
@@ -26,7 +27,8 @@
         "--filesystem=xdg-run/pipewire-0",
         "--persist=.config/vimix",
         "--talk-name=org.gtk.vfs.*",
-        "--env=FREI0R_PATH=/app/lib/frei0r-1"
+        "--env=FREI0R_PATH=/app/lib/frei0r-1",
+        "--env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons"
     ],
     "cleanup": [
         "/include",
@@ -64,6 +66,9 @@
                 "-DCMAKE_BUILD_TYPE=Release",
                 "-DENABLE_APPS=OFF",
                 "-DENABLE_STDCXX_SYNC=ON"
+            ],
+            "post-install": [
+                "rm -f ${FLATPAK_DEST}/bin/srt-ffplay"
             ],
             "sources": [
             {
@@ -109,6 +114,25 @@
             ]
         },
         {
+            "name": "aubio",
+            "buildsystem": "simple",
+            "build-commands": [
+                "sed -i \"s/'rU'/'r'/g\" waflib/ConfigSet.py waflib/Context.py",
+                "sed -i 's/import os,re,imp,sys/import os,re,sys,types/; s/imp\\.new_module(/types.ModuleType(/' waflib/Context.py",
+                "python3 ./waf configure --prefix=${FLATPAK_DEST} --libdir=${FLATPAK_DEST}/lib --disable-avcodec --disable-samplerate --disable-sndfile --disable-jack --disable-fftw3 --disable-fftw3f --disable-docs --disable-tests --disable-examples",
+                "python3 ./waf build -j${FLATPAK_BUILDER_N_JOBS} --disable-examples --disable-tests",
+                "python3 ./waf install --disable-examples --disable-tests"
+            ],
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://aubio.org/pub/aubio-0.4.9.tar.bz2",
+                    "disable-http-decompression": true,
+                    "sha256": "d48282ae4dab83b3dc94c16cf011bcb63835c1c02b515490e1883049c3d1f3da"
+                }
+            ]
+        },
+        {
             "name": "vimix",
             "buildsystem": "cmake-ninja",
             "config-opts": [
@@ -117,8 +141,8 @@
             "sources": [
                 {
                     "type": "git",
-                    "tag": "0.9.3",
-                    "commit": "d5775b1d580ca81c5926a3e1e0fa9b8c66a6320c",
+                    "tag": "0.9.4",
+                    "commit": "fe743742ff38db4dcbfb7028bc7a41892b801fc4",
                     "url": "https://github.com/brunoherbelin/vimix.git"
                 },
                 {
